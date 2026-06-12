@@ -1,98 +1,170 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { searchMeals, type Meal } from '@/api/meals';
+import { Recipe, RecipeCard } from '@/components/recipe-card';
+import { Colors, Palette } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const router = useRouter();
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? 'light'];
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const [recipes, setRecipes] = useState<Meal[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+
+  const handleSearch = useCallback(async (searchQuery: string) => {
+    if (!searchQuery.trim()) {
+      setRecipes([]);
+      setError(null);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const results = await searchMeals(searchQuery);
+      if (results.length === 0) {
+        setError('Aucune recette trouvée');
+        setRecipes([]);
+      } else {
+        setRecipes(results);
+        setError(null);
+      }
+    } catch (err) {
+      setError('Erreur lors de la recherche');
+      setRecipes([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  function handleCardPress(id: string) {
+    router.push(`/recipe/${id}`);
+  }
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.background }]}>
+        <Text style={[styles.logo, { color: Palette.secondary }]}>🍽️ RecetteBox</Text>
+        <TextInput
+          style={[
+            styles.searchInput,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.cardBorder,
+              color: colors.text,
+            },
+          ]}
+          placeholder="Rechercher une recette…"
+          placeholderTextColor={colors.subtitle}
+          value={query}
+          onChangeText={(text) => {
+            setQuery(text);
+            handleSearch(text);
+          }}
+        />
+      </View>
+
+      {loading && (
+        <View style={styles.centerContent}>
+          <ActivityIndicator size="large" color={Palette.primary} />
+          <Text style={[styles.loadingText, { color: colors.subtitle }]}>Recherche en cours…</Text>
+        </View>
+      )}
+
+      {error && !loading && (
+        <View style={styles.centerContent}>
+          <Text style={[styles.errorText, { color: Palette.secondary }]}>⚠️ {error}</Text>
+        </View>
+      )}
+
+      {!loading && recipes.length === 0 && query.trim() && !error && (
+        <View style={styles.centerContent}>
+          <Text style={[styles.emptyText, { color: colors.subtitle }]}>
+            Aucune recette. Essayez une autre recherche.
+          </Text>
+        </View>
+      )}
+
+      {!loading && recipes.length === 0 && !query.trim() && !error && (
+        <View style={styles.centerContent}>
+          <Text style={[styles.emptyText, { color: colors.subtitle }]}>
+            Tapez un ingredient ou un nom de plat pour commencer.
+          </Text>
+        </View>
+      )}
+
+      <FlatList
+        data={recipes}
+        keyExtractor={(item) => item.idMeal}
+        renderItem={({ item }) => (
+          <RecipeCard recipe={item} onPress={handleCardPress} />
+        )}
+        contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={recipes.length > 0}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingTop: 60,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 12,
+  },
+  logo: {
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  searchInput: {
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    fontSize: 15,
+  },
+  list: {
+    paddingVertical: 8,
+    paddingBottom: 24,
+  },
+  centerContent: {
+    flex: 1,
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
+    gap: 12,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  loadingText: {
+    fontSize: 16,
+    marginTop: 8,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  errorText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  emptyText: {
+    fontSize: 16,
+    textAlign: 'center',
+    paddingHorizontal: 32,
+    lineHeight: 24,
   },
 });
