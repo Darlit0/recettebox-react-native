@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { Recipe, RecipeCard } from '@/components/recipe-card';
 import { Colors, Palette } from '@/constants/theme';
@@ -12,6 +13,29 @@ export default function FavoritesScreen() {
   const colors = Colors[colorScheme ?? 'light'];
 
   const favorites = useAppSelector((state) => state.favorites.items);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const isValid = favorites.every(
+        (favorite) =>
+          typeof favorite.idMeal === 'string' &&
+          typeof favorite.strMeal === 'string' &&
+          typeof favorite.strMealThumb === 'string'
+      );
+
+      if (!isValid) {
+        throw new Error('Favorites data is invalid');
+      }
+
+      setError(null);
+    } catch {
+      setError('Impossible de charger les favoris.');
+    } finally {
+      setLoading(false);
+    }
+  }, [favorites]);
 
   function handleCardPress(id: string) {
     router.push(`/recipe/${id}`);
@@ -21,17 +45,27 @@ export default function FavoritesScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: Palette.secondary }]}>❤️ Favoris</Text>
-        {favorites.length > 0 && (
+        {!loading && !error && favorites.length > 0 && (
           <Text style={[styles.count, { color: colors.subtitle }]}>
             {favorites.length} {favorites.length > 1 ? 'recettes' : 'recette'}
           </Text>
         )}
       </View>
 
-      {favorites.length === 0 ? (
+      {loading ? (
+        <View style={styles.empty}>
+          <ActivityIndicator size="large" color={Palette.primary} />
+          <Text style={[styles.emptyText, { color: colors.subtitle }]}>Chargement des favoris…</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyIcon}>⚠️</Text>
+          <Text style={[styles.emptyText, { color: colors.subtitle }]}>{error}</Text>
+        </View>
+      ) : favorites.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyIcon}>🍽️</Text>
-          <Text style={[styles.emptyText, { color: colors.subtitle }]}>
+          <Text style={[styles.emptyText, { color: colors.subtitle }]}> 
             Aucun favori pour l'instant.{'\n'}Ajoutez des recettes depuis le détail !
           </Text>
         </View>

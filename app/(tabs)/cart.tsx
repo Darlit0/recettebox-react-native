@@ -1,6 +1,5 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { CartItem } from '@/api/cart';
 import { Colors, Palette } from '@/constants/theme';
@@ -69,14 +68,9 @@ function CartCard({
 export default function CartScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
-  const { items, remove, updateQuantity, clear } = useCart();
+  const { items, loading, remove, updateQuantity, clear } = useCart();
   const [isClearing, setIsClearing] = useState(false);
-
-  useFocusEffect(
-    useCallback(() => {
-      // Reload when screen is focused
-    }, [])
-  );
+  const [isValidating, setIsValidating] = useState(false);
 
   const handleClearCart = () => {
     if (items.length === 0) return;
@@ -97,6 +91,31 @@ export default function CartScreen() {
     ]);
   };
 
+  const handleValidateCart = () => {
+    if (items.length === 0) return;
+
+    Alert.alert(
+      'Valider la commande',
+      `Confirmer la validation de ${items.length} article${items.length > 1 ? 's' : ''} ?`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Valider',
+          onPress: async () => {
+            setIsValidating(true);
+            try {
+              await clear();
+              Alert.alert('Commande validée', 'Le panier a été validé et vidé.');
+            } finally {
+              setIsValidating(false);
+            }
+          },
+          style: 'default',
+        },
+      ]
+    );
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.background }]}>
@@ -108,7 +127,12 @@ export default function CartScreen() {
         )}
       </View>
 
-      {items.length === 0 ? (
+      {loading ? (
+        <View style={styles.empty}>
+          <ActivityIndicator size="large" color={Palette.primary} />
+          <Text style={[styles.emptyText, { color: colors.subtitle }]}>Chargement du panier…</Text>
+        </View>
+      ) : items.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyIcon}>🍽️</Text>
           <Text style={[styles.emptyText, { color: colors.subtitle }]}>
@@ -141,10 +165,11 @@ export default function CartScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.checkoutBtn, { backgroundColor: Palette.primary }]}
-              disabled={items.length === 0}
+              onPress={handleValidateCart}
+              disabled={items.length === 0 || isValidating}
             >
               <Text style={styles.checkoutBtnText}>
-                Valider ({items.length})
+                {isValidating ? 'Validation…' : `Valider (${items.length})`}
               </Text>
             </TouchableOpacity>
           </View>

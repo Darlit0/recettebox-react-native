@@ -1,5 +1,4 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { CartItem, addToCart, clearCart, getCart, removeFromCart, updateCartQuantity } from '@/api/cart';
 
@@ -17,11 +16,9 @@ export function useCart() {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadCart();
-    }, [loadCart])
-  );
+  useEffect(() => {
+    loadCart();
+  }, [loadCart]);
 
   const add = useCallback(
     async (meal: { idMeal: string; strMeal: string; strMealThumb: string }) => {

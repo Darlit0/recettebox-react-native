@@ -1,50 +1,56 @@
-# Welcome to your Expo app 👋
+# RecetteBox
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+RecetteBox est une application mobile de recettes construite avec Expo, React Native, React Navigation et Redux Toolkit. Le projet consomme TheMealDB pour rechercher des recettes, afficher leur détail et gérer des favoris persistés.
 
-## Get started
+## Lancement
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Prérequis : Node.js, npm et Expo Go sur un téléphone ou un simulateur.
 
 ```bash
-npm run reset-project
+npm install
+npm start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Raccourcis utiles :
+- `npm run android` pour lancer sur Android
+- `npm run ios` pour lancer sur iOS
+- `npm run web` pour tester dans le navigateur
 
-## Learn more
+## Fait
 
-To learn more about developing your project with Expo, look at the following resources:
+- Recherche de recettes via l'API TheMealDB
+- Liste `FlatList` avec composant réutilisable `RecipeCard`
+- Écran détail avec image, ingrédients et instructions
+- Navigation entre Accueil et Détail
+- Store Redux Toolkit pour les favoris
+- Favoris persistés avec `redux-persist` + `AsyncStorage`
+- Écran Favoris avec états loading / erreur / vide
+- Onglet Panier avec ajout, suppression, modification de quantité et validation
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Pas fait / à finir
 
-## Join the community
+- Pas de backend de commande pour le panier : la validation vide simplement le panier local
+- Pas encore de filtrage par catégorie
+- Pas encore de bouton “recette au hasard”
+- Pas de vrai cache Redux pour les recherches
+- Pas de thème sombre dédié au-delà des couleurs de base du projet
 
-Join our community of developers creating universal apps.
+## Difficultés rencontrées
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Le panier ne se rechargeait pas correctement au changement d’onglet : il fallait relire `AsyncStorage` au montage de l’écran
+- La persistance Redux déclenchait un warning de sérialisation avec `redux-persist`, corrigé via l’exception des actions persist
+- L’API TheMealDB renvoie des champs dynamiques pour les ingrédients, ce qui demande un mapping manuel dans l’écran détail
+- L’écran Favoris devait gérer proprement les cas vide, chargement et données invalides pour coller au cahier des charges
+
+## Structure
+
+- `app/` : écrans Expo Router
+- `api/` : accès API TheMealDB et panier local
+- `components/` : composants UI réutilisables
+- `store/` : Redux Toolkit
+- `hooks/` : hooks réutilisables
+
+## Remarque
+
+L’application est pensée pour évoluer par étapes. Les bases demandées par le TP sont en place, et la structure permet d’ajouter facilement les bonus si besoin.
+
